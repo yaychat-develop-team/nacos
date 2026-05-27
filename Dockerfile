@@ -67,7 +67,7 @@ ENV JAVA_HOME="/opt/java/openjdk" \
     JVM_MMS="320m" \
     NACOS_DEBUG="n" \
     TOMCAT_ACCESSLOG_ENABLED="false" \
-    TIME_ZONE="Asia/Shanghai"
+    TIME_ZONE="UTC"
 
 ARG SKILLS_DATA_URL="https://download.nacos.io/nacos-server-data/skills-data.zip"
 ARG AGENTSPEC_DATA_URL="https://download.nacos.io/nacos-server-data/agentspec-data.zip"
