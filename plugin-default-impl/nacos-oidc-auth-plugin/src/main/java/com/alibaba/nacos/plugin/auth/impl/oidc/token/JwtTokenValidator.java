@@ -237,10 +237,11 @@ public class JwtTokenValidator {
             if (audience != null && !audience.isEmpty() && !audience.contains(clientId)) {
                 // Check if 'azp' (authorized party) matches
                 String azp = (String) claims.getClaim("azp");
-                if (!clientId.equals(azp)) {
+                String tokenClientId = (String) claims.getClaim("client_id");
+                if (!clientId.equals(azp) && !clientId.equals(tokenClientId)) {
                     String message = String.format(
-                            "Token audience mismatch. Expected: %s, Got: %s, azp: %s",
-                            clientId, audience, azp);
+                            "Token audience mismatch. Expected: %s, Got: %s, azp: %s, client_id: %s",
+                            clientId, audience, azp, tokenClientId);
 
                     if (config.isStrictAudienceValidation()) {
                         LOGGER.error("{} - Strict validation enabled, rejecting token. "
