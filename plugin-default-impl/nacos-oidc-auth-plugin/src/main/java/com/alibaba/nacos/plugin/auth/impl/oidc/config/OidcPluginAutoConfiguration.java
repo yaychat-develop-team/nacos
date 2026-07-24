@@ -41,6 +41,7 @@ public class OidcPluginAutoConfiguration {
      */
     @Bean
     public OidcLoginController oidcLoginController() {
+        OidcAuthConfig.getInstance();
         return new OidcLoginController();
     }
 }

@@ -102,6 +102,11 @@ auth implementations, including [RAM](ram-auth-plugin-spec.md) and
 [OIDC](oidc-auth-plugin-spec.md), are documented as Java Client SDK extensions
 in the [Java SDK Implementation Spec](../sdk/sdk-java-impl-spec.md).
 
+For client compatibility, the public v3 login endpoint and its legacy v1
+counterpart may delegate username/password-shaped credentials to the selected
+OIDC plugin when `nacos.core.auth.system.type=oidc`. The OIDC plugin remains the
+identity source of truth and no default-auth user is created.
+
 ## RBAC Storage Model
 
 The default plugin stores:

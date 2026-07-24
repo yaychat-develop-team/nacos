@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class OidcAuthConfigTest {
@@ -68,8 +69,27 @@ class OidcAuthConfigTest {
         assertTrue(config.isAutoCreateUser());
         assertTrue(config.isStrictNonceValidation());
         assertTrue(config.isStrictAudienceValidation());
+        assertTrue(config.getStaticTokenPrincipals().isEmpty());
         assertEquals(OidcConstants.DEFAULT_AUTHORIZATION_TIMEOUT_MS,
             config.getAuthorizationTimeoutMs());
+    }
+    
+    @Test
+    void testLoadsAndValidatesStaticTokenHashes() {
+        String hash = "03722f7520ad763a548028cd9c93d32233e634c7e6f31289dcf2fd649758925b";
+        EnvUtil.setEnvironment(new MockEnvironment()
+            .withProperty(OidcConstants.CONFIG_STATIC_TOKEN_HASHES,
+                "{\"" + hash + "\":\"order-service\"}"));
+        
+        OidcAuthConfig config = OidcAuthConfig.getInstance();
+        
+        assertEquals("order-service", config.getStaticTokenPrincipals().get(hash));
+        
+        EnvUtil.setEnvironment(new MockEnvironment()
+            .withProperty(OidcConstants.CONFIG_STATIC_TOKEN_HASHES,
+                "{\"invalid\":\"order-service\"}"));
+        ReflectionTestUtils.setField(OidcAuthConfig.class, "instance", null);
+        assertThrows(IllegalArgumentException.class, OidcAuthConfig::getInstance);
     }
     
     @Test

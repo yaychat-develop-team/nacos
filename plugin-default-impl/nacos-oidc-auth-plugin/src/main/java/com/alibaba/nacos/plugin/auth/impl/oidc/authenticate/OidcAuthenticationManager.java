@@ -33,6 +33,13 @@ import com.nimbusds.jwt.JWTClaimsSet;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Collections;
+import java.util.Map;
+import java.util.regex.Pattern;
+
 /**
  * OIDC authentication manager.
  * Handles token validation and user authentication.
@@ -41,6 +48,11 @@ import org.slf4j.LoggerFactory;
  */
 @SuppressWarnings("PMD")
 public class OidcAuthenticationManager {
+    
+    private static final String STATIC_TOKEN_PREFIX = "nacos_pat_";
+    
+    private static final Pattern STATIC_TOKEN_PATTERN =
+        Pattern.compile("nacos_pat_[A-Za-z0-9_-]{43}");
     
     private static final Logger LOGGER = LoggerFactory.getLogger(OidcAuthenticationManager.class);
     
@@ -86,6 +98,10 @@ public class OidcAuthenticationManager {
             throw new AccessException("Token is required");
         }
         
+        if (token.startsWith(STATIC_TOKEN_PREFIX)) {
+            return authenticateStaticToken(token);
+        }
+        
         // Validate the token
         JWTClaimsSet claims = tokenValidator.validate(token);
         
@@ -118,6 +134,43 @@ public class OidcAuthenticationManager {
         }
         
         return authenticate(token);
+    }
+    
+    private OidcUser authenticateStaticToken(String token) throws AccessException {
+        if (!STATIC_TOKEN_PATTERN.matcher(token).matches()) {
+            throw new AccessException("Invalid credentials");
+        }
+        Map<String, String> principals = config.getStaticTokenPrincipals();
+        String principal = principals == null ? null : principals.get(sha256Hex(token));
+        if (StringUtils.isBlank(principal)) {
+            throw new AccessException("Invalid credentials");
+        }
+        
+        OidcUser user = new OidcUser();
+        user.setUsername(principal);
+        user.setSubject(principal);
+        user.setName(principal);
+        user.setIssuer("nacos-static-token");
+        user.setRoles(Collections.singletonList(config.getAdminRole()));
+        user.setGlobalAdmin(true);
+        LOGGER.debug("Static service token authenticated for principal: {}", principal);
+        return user;
+    }
+    
+    private String sha256Hex(String token) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256")
+                .digest(token.getBytes(StandardCharsets.UTF_8));
+            StringBuilder result = new StringBuilder(digest.length * 2);
+            for (byte value : digest) {
+                int unsigned = value & 0xff;
+                result.append(Character.forDigit(unsigned >>> 4, 16));
+                result.append(Character.forDigit(unsigned & 0x0f, 16));
+            }
+            return result.toString();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is unavailable", e);
+        }
     }
     
     /**

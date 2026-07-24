@@ -16,3 +16,4 @@
 
 com.alibaba.nacos.plugin.auth.impl.configuration.autoconfiguration.NacosAuthPluginInnerAutoConfig
 com.alibaba.nacos.plugin.auth.impl.configuration.autoconfiguration.NacosAuthPluginRemoteAutoConfig
+com.alibaba.nacos.plugin.auth.impl.configuration.web.OidcCompatibilityControllerConfig

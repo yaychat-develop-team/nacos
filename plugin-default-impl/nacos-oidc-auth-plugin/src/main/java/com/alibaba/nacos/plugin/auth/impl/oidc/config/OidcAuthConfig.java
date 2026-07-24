@@ -30,6 +30,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * OIDC authentication plugin configuration.
@@ -38,6 +43,11 @@ import java.time.Duration;
  */
 @SuppressWarnings("PMD")
 public class OidcAuthConfig {
+    
+    private static final Pattern SHA256_PATTERN = Pattern.compile("[0-9a-f]{64}");
+    
+    private static final Pattern PRINCIPAL_PATTERN =
+        Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]{0,127}");
     
     private static final Logger LOGGER = LoggerFactory.getLogger(OidcAuthConfig.class);
     
@@ -72,6 +82,8 @@ public class OidcAuthConfig {
      * Whether to enforce strict audience validation (default true).
      */
     private boolean strictAudienceValidation;
+    
+    private Map<String, String> staticTokenPrincipals;
     
     /**
      * External authorization endpoint (IdP handles all authorization).
@@ -144,6 +156,8 @@ public class OidcAuthConfig {
             getProperty(OidcConstants.CONFIG_STRICT_NONCE_VALIDATION, "true"));
         this.strictAudienceValidation = Boolean.parseBoolean(
             getProperty(OidcConstants.CONFIG_STRICT_AUDIENCE_VALIDATION, "true"));
+        this.staticTokenPrincipals = parseStaticTokenPrincipals(
+            getProperty(OidcConstants.CONFIG_STATIC_TOKEN_HASHES, ""));
         
         // External authorization endpoint (IdP handles all authorization)
         this.authorizationEvaluateEndpoint =
@@ -222,6 +236,30 @@ public class OidcAuthConfig {
     private String getProperty(String key, String defaultValue) {
         String value = EnvUtil.getProperty(key);
         return StringUtils.isBlank(value) ? defaultValue : value;
+    }
+    
+    private Map<String, String> parseStaticTokenPrincipals(String value) {
+        if (StringUtils.isBlank(value)) {
+            return Collections.emptyMap();
+        }
+        JsonNode root = JacksonUtils.toObj(value);
+        if (root == null || !root.isObject()) {
+            throw new IllegalArgumentException(
+                "OIDC static token hashes must be a JSON object");
+        }
+        Map<String, String> result = new LinkedHashMap<>();
+        Iterator<Map.Entry<String, JsonNode>> fields = root.fields();
+        while (fields.hasNext()) {
+            Map.Entry<String, JsonNode> field = fields.next();
+            if (!SHA256_PATTERN.matcher(field.getKey()).matches()
+                || !field.getValue().isTextual()
+                || !PRINCIPAL_PATTERN.matcher(field.getValue().asText()).matches()) {
+                throw new IllegalArgumentException(
+                    "OIDC static token hashes contain an invalid entry");
+            }
+            result.put(field.getKey(), field.getValue().asText());
+        }
+        return Collections.unmodifiableMap(result);
     }
     
     /**
@@ -403,5 +441,9 @@ public class OidcAuthConfig {
     
     public void setStrictAudienceValidation(boolean strictAudienceValidation) {
         this.strictAudienceValidation = strictAudienceValidation;
+    }
+    
+    public Map<String, String> getStaticTokenPrincipals() {
+        return staticTokenPrincipals;
     }
 }

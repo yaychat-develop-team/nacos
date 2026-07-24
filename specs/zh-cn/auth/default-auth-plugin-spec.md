@@ -87,6 +87,10 @@ token 密钥和服务端身份值必须由部署环境独立配置。使用默�
 [RAM](ram-auth-plugin-spec.md)、[OIDC](oidc-auth-plugin-spec.md) 等其他客户端鉴权实现作为
 Java Client SDK 扩展在 [Java SDK 实现规范](../sdk/sdk-java-impl-spec.md)中描述。
 
+为了兼容客户端，当 `nacos.core.auth.system.type=oidc` 时，公开的 v3 登录端点及其旧版 v1
+端点可以把用户名/密码形态的凭据委托给当前 OIDC 插件。OIDC 插件仍是身份事实来源，该流程
+不会创建默认鉴权用户。
+
 ## RBAC 存储模型
 
 默认插件存储：

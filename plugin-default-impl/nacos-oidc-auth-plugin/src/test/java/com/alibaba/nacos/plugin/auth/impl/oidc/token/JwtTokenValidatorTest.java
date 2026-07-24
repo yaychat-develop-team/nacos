@@ -19,6 +19,7 @@ package com.alibaba.nacos.plugin.auth.impl.oidc.token;
 import com.alibaba.nacos.plugin.auth.exception.AccessException;
 import com.alibaba.nacos.plugin.auth.impl.oidc.config.OidcAuthConfig;
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.proc.BadJOSEException;
 import com.nimbusds.jose.proc.SecurityContext;
@@ -39,6 +40,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -190,6 +192,23 @@ class JwtTokenValidatorTest {
         Object processor = ReflectionTestUtils.invokeMethod(validator, "getJwtProcessor");
         
         assertNotNull(processor);
+    }
+    
+    @Test
+    @SuppressWarnings("unchecked")
+    void testJwtTypeVerifierAcceptsStandardAccessTokenType() {
+        JwtTokenValidator validator = newValidator(mockConfig());
+        ConfigurableJWTProcessor<SecurityContext> processor = ReflectionTestUtils.invokeMethod(
+            validator, "createJwtProcessor", new JWKSet());
+        
+        assertNotNull(processor);
+        assertDoesNotThrow(() -> processor.getJWSTypeVerifier().verify(null, null));
+        assertDoesNotThrow(
+            () -> processor.getJWSTypeVerifier().verify(JOSEObjectType.JWT, null));
+        assertDoesNotThrow(() -> processor.getJWSTypeVerifier()
+            .verify(new JOSEObjectType("at+jwt"), null));
+        assertThrows(BadJOSEException.class, () -> processor.getJWSTypeVerifier()
+            .verify(new JOSEObjectType("unsupported"), null));
     }
     
     @Test

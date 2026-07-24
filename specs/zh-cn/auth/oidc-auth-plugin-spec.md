@@ -74,6 +74,7 @@ OIDC 插件配置使用 `nacos.core.auth.plugin.oidc.` 前缀：
 | `authorization-timeout-ms` | `5000` | 外部授权请求超时。 |
 | `strict-nonce-validation` | `true` | 当 ID token 缺少或不匹配 nonce 时拒绝 authorization-code 登录。 |
 | `strict-audience-validation` | `true` | 当 token audience 或 authorized party 与 `client-id` 不匹配时拒绝 token。 |
+| `static-token-hashes` | 空 | 将小写 SHA-256 token 摘要映射到服务主体的 JSON 对象。 |
 
 `issuer-uri` 和 `client-id` 是有效服务端配置的必要条件。浏览器登录还需要 `client-secret`、
 authorization endpoint discovery 和 token endpoint discovery。
@@ -108,6 +109,14 @@ authorization endpoint discovery 和 token endpoint discovery。
 - 校验 issuer，并兼容尾部斜杠差异。
 - 启用 strict audience validation 时，校验 audience 或 `azp` 与 `client-id` 匹配。
 - 当签名校验失败时刷新 JWKS 并重试一次，以兼容 key rotation。
+- 接受缺少 JWT `typ`、`typ=JWT` 或 OAuth access token 类型
+  `typ=at+jwt`，并拒绝其他 JWT object type。
+
+以 `nacos_pat_` 开头的 token 属于静态服务 token，而不是 JWT。其随机部分必须由 32 字节
+随机数据进行无填充 Base64URL 编码得到。服务端对完整 token 计算 SHA-256，并使用小写十六
+进制摘要查询 `static-token-hashes`。匹配成功后，将对应服务主体认证为全局管理员。未知或
+格式错误的静态 token 必须直接拒绝，不得回退到 JWT 解析。日志不得输出原始静态 token 或
+已配置的摘要。
 
 用户名映射优先使用配置的 `username-claim`，随后回退到 `preferred_username`、`email`，
 最后使用 `sub`。角色映射优先使用配置的 `roles-claim`，也可以读取常见 Keycloak 风格的
@@ -148,6 +157,12 @@ Nacos 资源执行目标动作。
 配置完成后，客户端使用 OAuth2 client credentials grant，并在 token 过期前刷新，同时注入
 `Authorization: Bearer ...` 和 `accessToken`。未配置时，它必须返回空 identity context，
 不得让无关 SDK 调用失败。
+
+当 IdP 不支持 client credentials 时，部署可以通过标准用户名/密码客户端集成使用静态服务
+token。在 OIDC 模式下，`/v3/auth/user/login` 和旧版 `/v1/auth/users/login` 接受服务主体
+作为 `username`、静态 token 作为 `password`。端点通过当前 OIDC 插件校验两者后，将同一个
+token 作为 `accessToken` 返回，刷新 TTL 为 24 小时。该兼容流程不会创建 Nacos 本地用户或
+密码。
 
 ## 待处理问题
 

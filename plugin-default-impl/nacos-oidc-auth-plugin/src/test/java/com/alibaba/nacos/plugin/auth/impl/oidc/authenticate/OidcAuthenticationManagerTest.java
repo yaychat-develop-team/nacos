@@ -37,6 +37,7 @@ import org.mockito.MockedStatic;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Date;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -80,6 +82,39 @@ class OidcAuthenticationManagerTest {
             newManager(mock(JwtTokenValidator.class), mock(OidcUserMapper.class));
         
         assertThrows(AccessException.class, () -> manager.authenticate(" "));
+    }
+    
+    @Test
+    void testAuthenticateStaticServiceToken() throws AccessException {
+        String token = "nacos_pat_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+        String hash = "03722f7520ad763a548028cd9c93d32233e634c7e6f31289dcf2fd649758925b";
+        OidcAuthConfig config = mock(OidcAuthConfig.class);
+        when(config.getStaticTokenPrincipals()).thenReturn(
+            Collections.singletonMap(hash, "order-service"));
+        when(config.getAdminRole()).thenReturn("nacos-admin");
+        JwtTokenValidator tokenValidator = mock(JwtTokenValidator.class);
+        OidcAuthenticationManager manager =
+            newManager(config, tokenValidator, mock(OidcUserMapper.class));
+        
+        OidcUser user = manager.authenticate(token);
+        
+        assertEquals("order-service", user.getUsername());
+        assertEquals("order-service", user.getSubject());
+        assertEquals(Collections.singletonList("nacos-admin"), user.getRoles());
+        assertTrue(user.isGlobalAdmin());
+        assertNull(user.getToken());
+        verify(tokenValidator, never()).validate(any());
+    }
+    
+    @Test
+    void testAuthenticateRejectsUnknownStaticServiceToken() {
+        OidcAuthConfig config = mock(OidcAuthConfig.class);
+        when(config.getStaticTokenPrincipals()).thenReturn(Collections.emptyMap());
+        OidcAuthenticationManager manager =
+            newManager(config, mock(JwtTokenValidator.class), mock(OidcUserMapper.class));
+        
+        assertThrows(AccessException.class, () -> manager.authenticate(
+            "nacos_pat_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"));
     }
     
     @Test
@@ -197,8 +232,12 @@ class OidcAuthenticationManagerTest {
     
     private OidcAuthenticationManager newManager(JwtTokenValidator tokenValidator,
         OidcUserMapper userMapper) {
+        return newManager(mock(OidcAuthConfig.class), tokenValidator, userMapper);
+    }
+    
+    private OidcAuthenticationManager newManager(OidcAuthConfig config,
+        JwtTokenValidator tokenValidator, OidcUserMapper userMapper) {
         ReflectionTestUtils.setField(OidcAuthenticationManager.class, "instance", null);
-        OidcAuthConfig config = mock(OidcAuthConfig.class);
         try (MockedStatic<OidcAuthConfig> configStatic = mockStatic(OidcAuthConfig.class);
             MockedStatic<JwtTokenValidator> validatorStatic =
                 mockStatic(JwtTokenValidator.class);

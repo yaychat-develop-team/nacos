@@ -56,4 +56,13 @@ class NacosAuthPluginControllerConfigTest {
             mock(IAuthenticationManager.class), mock(TokenManagerDelegate.class),
             mock(AuthenticationManager.class)) instanceof UserController);
     }
+    
+    @Test
+    void testOidcCompatibilityControllerBean() {
+        OidcCompatibilityControllerConfig config = new OidcCompatibilityControllerConfig();
+        
+        assertTrue(config.oidcUserController(mock(AuthConfigs.class),
+            mock(IAuthenticationManager.class),
+            mock(TokenManagerDelegate.class)) instanceof UserController);
+    }
 }

@@ -79,6 +79,7 @@ OIDC plugin configuration uses the `nacos.core.auth.plugin.oidc.` prefix:
 | `authorization-timeout-ms` | `5000` | Timeout for external authorization requests. |
 | `strict-nonce-validation` | `true` | Reject authorization-code login when the ID token lacks or mismatches nonce. |
 | `strict-audience-validation` | `true` | Reject tokens whose audience or authorized party does not match `client-id`. |
+| `static-token-hashes` | empty | JSON object mapping lowercase SHA-256 token hashes to service principals. |
 
 `issuer-uri` and `client-id` are required for a valid server configuration.
 Browser login also requires `client-secret`, authorization endpoint discovery,
@@ -119,6 +120,16 @@ The current implementation validates JWT tokens with JWKS. Validation must:
   is enabled.
 - Refresh JWKS and retry once when signature verification fails, to tolerate key
   rotation.
+- Accept a missing JWT `typ`, `typ=JWT`, or the OAuth access-token type
+  `typ=at+jwt`, and reject other JWT object types.
+
+Tokens beginning with `nacos_pat_` are static service tokens rather than JWTs.
+They must contain 32 bytes of Base64URL-encoded random data without padding.
+The server hashes the complete token with SHA-256 and looks up the lowercase
+hexadecimal digest in `static-token-hashes`. A match authenticates the mapped
+service principal as a global administrator. Unknown or malformed static tokens
+must be rejected without falling back to JWT parsing. Raw static tokens and
+their configured hashes must not be logged.
 
 Username mapping uses the configured `username-claim`, then falls back to common
 claims such as `preferred_username`, `email`, and finally `sub`. Role mapping
@@ -165,6 +176,14 @@ When configured, the client uses the OAuth2 client credentials grant, refreshes
 tokens before expiration, and injects both `Authorization: Bearer ...` and
 `accessToken`. When not configured, it must return an empty identity context and
 must not fail unrelated SDK calls.
+
+Deployments whose IdP does not support client credentials may use a static
+service token with the standard username/password client integration. In OIDC
+mode, `/v3/auth/user/login` and the legacy `/v1/auth/users/login` accept the
+service principal as `username` and the static token as `password`. After
+validating both values through the selected OIDC plugin, the endpoint returns
+the same token as `accessToken` with a 24-hour refresh TTL. This compatibility
+flow does not create a local Nacos user or password.
 
 ## Pending Issues
 

@@ -117,6 +117,12 @@ public final class OidcConstants {
     public static final String CONFIG_STRICT_AUDIENCE_VALIDATION =
         CONFIG_PREFIX + "strict-audience-validation";
     
+    /**
+     * SHA-256 token hash to service principal mapping for static service tokens.
+     */
+    public static final String CONFIG_STATIC_TOKEN_HASHES =
+        CONFIG_PREFIX + "static-token-hashes";
+    
     // ==================== Default Values ====================
     
     /**
