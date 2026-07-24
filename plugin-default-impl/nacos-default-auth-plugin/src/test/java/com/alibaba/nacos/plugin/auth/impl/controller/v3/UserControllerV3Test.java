@@ -24,7 +24,6 @@ import com.alibaba.nacos.auth.config.NacosAuthConfigHolder;
 import com.alibaba.nacos.core.auth.NacosServerAuthConfig;
 import com.alibaba.nacos.core.context.RequestContext;
 import com.alibaba.nacos.core.context.RequestContextHolder;
-import com.alibaba.nacos.common.utils.JacksonUtils;
 import com.alibaba.nacos.plugin.auth.api.IdentityContext;
 import com.alibaba.nacos.plugin.auth.constant.Constants;
 import com.alibaba.nacos.plugin.auth.exception.AccessException;
@@ -32,7 +31,6 @@ import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
 import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthSystemTypes;
-import com.alibaba.nacos.plugin.auth.impl.controller.OidcLoginCompatibility;
 import com.alibaba.nacos.plugin.auth.impl.persistence.RoleInfo;
 import com.alibaba.nacos.plugin.auth.impl.persistence.User;
 import com.alibaba.nacos.plugin.auth.impl.roles.NacosRoleService;
@@ -49,7 +47,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.env.MockEnvironment;
@@ -70,7 +67,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -477,29 +473,6 @@ class UserControllerV3Test {
         assertTrue(actualString.contains("\"globalAdmin\":false"));
         assertEquals(AuthConstants.TOKEN_PREFIX + "ldap-token",
             response.getHeader(AuthConstants.AUTHORIZATION_HEADER));
-    }
-    
-    @Test
-    void testLoginWithOidcStaticToken() throws AccessException, IOException {
-        when(authConfigs.getNacosAuthSystemType()).thenReturn("oidc");
-        MockHttpServletRequest request = new MockHttpServletRequest();
-        request.setParameter("username", "order-service");
-        request.setParameter("password", "nacos_pat_token");
-        MockHttpServletResponse response = new MockHttpServletResponse();
-        ObjectNode loginResult = JacksonUtils.createEmptyJsonNode();
-        loginResult.put("accessToken", "nacos_pat_token");
-        
-        try (MockedStatic<OidcLoginCompatibility> compatibility =
-            mockStatic(OidcLoginCompatibility.class)) {
-            compatibility.when(() -> OidcLoginCompatibility.login(
-                "order-service", "nacos_pat_token")).thenReturn(loginResult);
-            
-            Object actual = userControllerV3.login(response, request);
-            
-            assertEquals(loginResult, actual);
-            assertEquals("Bearer nacos_pat_token",
-                response.getHeader(AuthConstants.AUTHORIZATION_HEADER));
-        }
     }
     
     @Test

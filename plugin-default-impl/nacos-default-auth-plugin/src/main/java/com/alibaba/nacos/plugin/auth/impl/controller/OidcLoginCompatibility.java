@@ -24,21 +24,45 @@ import com.alibaba.nacos.plugin.auth.api.IdentityContext;
 import com.alibaba.nacos.plugin.auth.api.Resource;
 import com.alibaba.nacos.plugin.auth.constant.OidcProtocolConstants;
 import com.alibaba.nacos.plugin.auth.exception.AccessException;
+import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
 import com.alibaba.nacos.plugin.auth.spi.server.AuthPluginManager;
 import com.alibaba.nacos.plugin.auth.spi.server.AuthPluginService;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Compatibility bridge from the built-in username/password client flow to OIDC service tokens.
  *
  * @author Nacos
  */
+@RestController
 public final class OidcLoginCompatibility {
     
     private static final long TOKEN_TTL_SECONDS = 86400L;
     
-    private OidcLoginCompatibility() {
+    public OidcLoginCompatibility() {
+    }
+    
+    /**
+     * Login through the standard Nacos client endpoints.
+     *
+     * @param username service principal
+     * @param password static service token
+     * @param response HTTP response
+     * @return standard Nacos login response
+     */
+    @PostMapping({"/v1/auth/login", "/v1/auth/users/login",
+        AuthConstants.USER_PATH + "/login"})
+    public ObjectNode loginEndpoint(@RequestParam String username, @RequestParam String password,
+        HttpServletResponse response) {
+        ObjectNode result = login(username, password);
+        response.addHeader(AuthConstants.AUTHORIZATION_HEADER,
+            AuthConstants.TOKEN_PREFIX + password);
+        return result;
     }
     
     /**

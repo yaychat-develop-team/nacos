@@ -29,13 +29,11 @@ import com.alibaba.nacos.common.utils.StringUtils;
 import com.alibaba.nacos.core.context.RequestContextHolder;
 import com.alibaba.nacos.plugin.auth.api.IdentityContext;
 import com.alibaba.nacos.plugin.auth.constant.ActionTypes;
-import com.alibaba.nacos.plugin.auth.constant.OidcProtocolConstants;
 import com.alibaba.nacos.plugin.auth.exception.AccessException;
 import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
 import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthSystemTypes;
-import com.alibaba.nacos.plugin.auth.impl.controller.OidcLoginCompatibility;
 import com.alibaba.nacos.plugin.auth.impl.persistence.RoleInfo;
 import com.alibaba.nacos.plugin.auth.impl.persistence.User;
 import com.alibaba.nacos.plugin.auth.impl.roles.NacosRoleService;
@@ -319,15 +317,6 @@ public class UserControllerV3 {
             return result;
         }
         
-        if (OidcProtocolConstants.AUTH_PLUGIN_TYPE.equalsIgnoreCase(
-            authConfigs.getNacosAuthSystemType())) {
-            String username = request.getParameter("username");
-            String token = request.getParameter("password");
-            ObjectNode result = OidcLoginCompatibility.login(username, token);
-            response.addHeader(AuthConstants.AUTHORIZATION_HEADER,
-                AuthConstants.TOKEN_PREFIX + token);
-            return result;
-        }
         return Result.failure(ErrorCode.ILLEGAL_STATE.getCode(),
             "Current Nacos auth plugin type is not `nacos` or `nacos-ldap`, don't support login API.",
             null);

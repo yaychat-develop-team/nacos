@@ -17,7 +17,6 @@
 package com.alibaba.nacos.plugin.auth.impl.controller;
 
 import com.alibaba.nacos.common.model.RestResult;
-import com.alibaba.nacos.common.utils.JacksonUtils;
 import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
 import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
@@ -26,7 +25,6 @@ import com.alibaba.nacos.plugin.auth.impl.token.TokenManagerDelegate;
 import com.alibaba.nacos.plugin.auth.impl.users.NacosUser;
 import com.alibaba.nacos.sys.env.EnvUtil;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
@@ -35,7 +33,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,7 +49,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 /**
@@ -138,26 +134,6 @@ class UserControllerTest {
         String actualString = actual.toString();
         assertTrue(actualString.contains("\"accessToken\":\"1234567890\""));
         assertTrue(actualString.contains("\"globalAdmin\":false"));
-    }
-    
-    @Test
-    void testLoginWithOidcStaticToken() throws Exception {
-        when(authConfigs.getNacosAuthSystemType()).thenReturn("oidc");
-        ObjectNode loginResult = JacksonUtils.createEmptyJsonNode();
-        loginResult.put("accessToken", "nacos_pat_token");
-        
-        try (MockedStatic<OidcLoginCompatibility> compatibility =
-            mockStatic(OidcLoginCompatibility.class)) {
-            compatibility.when(() -> OidcLoginCompatibility.login(
-                "order-service", "nacos_pat_token")).thenReturn(loginResult);
-            
-            Object actual = userController.login(
-                "order-service", "nacos_pat_token", response, request);
-            
-            assertEquals(loginResult, actual);
-            verify(response).addHeader(
-                AuthConstants.AUTHORIZATION_HEADER, "Bearer nacos_pat_token");
-        }
     }
     
     @Test

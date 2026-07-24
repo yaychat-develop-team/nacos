@@ -21,11 +21,13 @@ import com.alibaba.nacos.plugin.auth.api.AuthResult;
 import com.alibaba.nacos.plugin.auth.api.IdentityContext;
 import com.alibaba.nacos.plugin.auth.constant.Constants;
 import com.alibaba.nacos.plugin.auth.constant.OidcProtocolConstants;
+import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
 import com.alibaba.nacos.plugin.auth.spi.server.AuthPluginManager;
 import com.alibaba.nacos.plugin.auth.spi.server.AuthPluginService;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.mock.web.MockHttpServletResponse;
 
 import java.util.Optional;
 
@@ -54,13 +56,16 @@ class OidcLoginCompatibilityTest {
             when(manager.findAuthServiceSpiImpl(OidcProtocolConstants.AUTH_PLUGIN_TYPE))
                 .thenReturn(Optional.of(authPlugin));
             
-            ObjectNode result = OidcLoginCompatibility.login(
-                "order-service", "nacos_pat_token");
+            MockHttpServletResponse response = new MockHttpServletResponse();
+            ObjectNode result = new OidcLoginCompatibility().loginEndpoint(
+                "order-service", "nacos_pat_token", response);
             
             assertEquals("nacos_pat_token", result.get("accessToken").asText());
             assertEquals(86400L, result.get("tokenTtl").asLong());
             assertEquals("order-service", result.get("username").asText());
             assertEquals(true, result.get("globalAdmin").asBoolean());
+            assertEquals("Bearer nacos_pat_token",
+                response.getHeader(AuthConstants.AUTHORIZATION_HEADER));
         }
     }
     

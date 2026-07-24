@@ -16,15 +16,10 @@
 
 package com.alibaba.nacos.plugin.auth.impl.configuration.web;
 
-import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
-import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
-import com.alibaba.nacos.plugin.auth.impl.controller.UserController;
-import com.alibaba.nacos.plugin.auth.impl.token.TokenManagerDelegate;
+import com.alibaba.nacos.plugin.auth.impl.controller.OidcLoginCompatibility;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Import;
-import org.springframework.security.authentication.BadCredentialsException;
 
 /**
  * Registers the standard client login controllers when OIDC owns the security filter chain.
@@ -33,23 +28,15 @@ import org.springframework.security.authentication.BadCredentialsException;
  */
 @Configuration
 @ConditionalOnProperty(name = "nacos.core.auth.system.type", havingValue = "oidc")
-@Import(NacosAuthPluginControllerConfig.class)
 public class OidcCompatibilityControllerConfig {
     
     /**
-     * Register the v1 login endpoint used by Nacos SDKs.
+     * Register the v1 and v3 login endpoints used by Nacos SDKs.
      *
-     * @param authConfigs authentication configuration
-     * @param authenticationManager Nacos authentication manager
-     * @param tokenManager token manager
-     * @return v1 user controller
+     * @return OIDC login compatibility controller
      */
     @Bean
-    public UserController oidcUserController(AuthConfigs authConfigs,
-        IAuthenticationManager authenticationManager, TokenManagerDelegate tokenManager) {
-        return new UserController(tokenManager, authConfigs, authenticationManager,
-            authentication -> {
-                throw new BadCredentialsException("Unsupported authentication flow");
-            });
+    public OidcLoginCompatibility oidcLoginCompatibility() {
+        return new OidcLoginCompatibility();
     }
 }

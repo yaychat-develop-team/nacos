@@ -18,6 +18,7 @@ package com.alibaba.nacos.plugin.auth.impl.configuration.web;
 
 import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
 import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
+import com.alibaba.nacos.plugin.auth.impl.controller.OidcLoginCompatibility;
 import com.alibaba.nacos.plugin.auth.impl.controller.UserController;
 import com.alibaba.nacos.plugin.auth.impl.controller.v3.PermissionControllerV3;
 import com.alibaba.nacos.plugin.auth.impl.controller.v3.RoleControllerV3;
@@ -26,8 +27,13 @@ import com.alibaba.nacos.plugin.auth.impl.roles.NacosRoleService;
 import com.alibaba.nacos.plugin.auth.impl.token.TokenManagerDelegate;
 import com.alibaba.nacos.plugin.auth.impl.users.NacosUserService;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.core.env.MapPropertySource;
 import org.springframework.security.authentication.AuthenticationManager;
 
+import java.util.Collections;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -58,11 +64,16 @@ class NacosAuthPluginControllerConfigTest {
     }
     
     @Test
-    void testOidcCompatibilityControllerBean() {
-        OidcCompatibilityControllerConfig config = new OidcCompatibilityControllerConfig();
-        
-        assertTrue(config.oidcUserController(mock(AuthConfigs.class),
-            mock(IAuthenticationManager.class),
-            mock(TokenManagerDelegate.class)) instanceof UserController);
+    void testOidcCompatibilityStartsWithoutDefaultAuthenticationManager() {
+        try (AnnotationConfigApplicationContext context =
+            new AnnotationConfigApplicationContext()) {
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource(
+                "test", Collections.singletonMap("nacos.core.auth.system.type", "oidc")));
+            context.register(OidcCompatibilityControllerConfig.class);
+            
+            assertDoesNotThrow(context::refresh);
+            assertTrue(
+                context.getBean(OidcLoginCompatibility.class) instanceof OidcLoginCompatibility);
+        }
     }
 }

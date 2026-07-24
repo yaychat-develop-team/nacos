@@ -23,7 +23,6 @@ import com.alibaba.nacos.common.model.RestResultUtils;
 import com.alibaba.nacos.common.utils.JacksonUtils;
 import com.alibaba.nacos.core.controller.compatibility.Compatibility;
 import com.alibaba.nacos.plugin.auth.exception.AccessException;
-import com.alibaba.nacos.plugin.auth.constant.OidcProtocolConstants;
 import com.alibaba.nacos.plugin.auth.impl.authenticate.IAuthenticationManager;
 import com.alibaba.nacos.plugin.auth.impl.configuration.AuthConfigs;
 import com.alibaba.nacos.plugin.auth.impl.constant.AuthConstants;
@@ -106,14 +105,6 @@ public class UserController {
             result.put(Constants.TOKEN_TTL, jwtTokenManager.getTokenTtlInSeconds(user.getToken()));
             result.put(Constants.GLOBAL_ADMIN, iAuthenticationManager.hasGlobalAdminRole(user));
             result.put(Constants.USERNAME, user.getUserName());
-            return result;
-        }
-        
-        if (OidcProtocolConstants.AUTH_PLUGIN_TYPE.equalsIgnoreCase(
-            authConfigs.getNacosAuthSystemType())) {
-            ObjectNode result = OidcLoginCompatibility.login(username, password);
-            response.addHeader(AuthConstants.AUTHORIZATION_HEADER,
-                AuthConstants.TOKEN_PREFIX + password);
             return result;
         }
         
